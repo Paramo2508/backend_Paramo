@@ -32,8 +32,9 @@ EPSG:25830; los datos almacenados siguen en EPSG:4326.
 No se incorpora ninguna fuente nueva ni una supuesta API municipal de sombras. Los edificios
 conservan `height_source` (`measured`, `floors_estimate` o `default`) y `height_suspicious` en el
 resultado para que el consumidor conozca su procedencia. Los árboles sin altura (15.545 en la
-medición de 2026-10-06) o sin diámetro de copa (138.836) se omiten y se contabilizan por motivo;
-no se les asigna un valor por defecto. Los conteos pueden cambiar cuando se vuelva a importar la
+medición de 2026-10-06) se omiten y se contabilizan. Si falta el diámetro de copa (138.836) y hay
+altura, la copa se estima como la mitad de la altura y se marca con `crown_estimated = true`
+(123.380 árboles, ADR-044 del `docs/DECISIONS.md` del workspace). Los conteos pueden cambiar cuando se vuelva a importar la
 fuente y `getUrbanDataQuality()` devuelve el estado presente de la base de datos.
 
 ## WFS de IDEZAR (Ayuntamiento de Zaragoza)
@@ -95,7 +96,7 @@ más de 6 m por planta). Solo las marca para revisión; no cambia `height_m`.
 | `ID` (string) | `trees.source_id`, orden de paginación |
 | `ESPECIE` | `species` (null si está vacío: 14.640 árboles, 8,5 %) |
 | `ALTTOTAL` (string, m) | `height_m` (null si está vacío: 15.545 árboles, 9,0 %) |
-| `DIAMCOPA` (string, m) | `crown_diameter_m` (null si está vacío: 138.836 árboles, 80,5 %) |
+| `DIAMCOPA` (string, m) | `crown_diameter_m` (vacío en 138.836 árboles, 80,5 %: con altura se estima como `0,5 × height_m` y `crown_estimated = true`; sin altura, null) |
 | geometría (`Point`) | `geom` |
 | `EDADREL`, `FECHAPLANT`, `MATRICULA` | no se importan |
 

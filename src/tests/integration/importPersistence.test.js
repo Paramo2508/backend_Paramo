@@ -115,6 +115,22 @@ describe('import persistence (PostGIS)', () => {
     expect(await count('SELECT count(*) FROM trees')).toBe(1);
   });
 
+  it('estimates a missing crown as half the height and keeps the measured ones (ADR-044)', async () => {
+    global.fetch = jest.fn().mockResolvedValue(response(trees));
+    await importTrees();
+
+    const [stored] = await sequelize.query(
+      'SELECT source_id, crown_diameter_m, crown_estimated FROM trees ORDER BY source_id'
+    );
+
+    expect(stored).toEqual([
+      { source_id: '390414', crown_diameter_m: 1.3, crown_estimated: true },
+      { source_id: '390415', crown_diameter_m: 4, crown_estimated: false },
+      { source_id: '390416', crown_diameter_m: 1.3, crown_estimated: true },
+      { source_id: 'TEST-EMPTY', crown_diameter_m: null, crown_estimated: false }
+    ]);
+  });
+
   it('keeps existing rows when the run ends in mismatch', async () => {
     global.fetch = jest.fn().mockResolvedValue(response(trees));
     await importTrees();

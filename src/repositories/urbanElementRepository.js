@@ -3,6 +3,9 @@ const { QueryTypes } = require('sequelize');
 const { sequelize } = require('../config/database');
 
 const INPUT_GEOMETRY = 'ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326)';
+// A tree without crown diameter (80 % in IDEZAR) gets half its height, the median crown/height of
+// the trees that have both, marked as estimated (ADR-044). Without height it stays without crown.
+const ESTIMATED_CROWN_PER_HEIGHT = 0.5;
 
 // Each query returns one row per input record with status 'ok', 'repaired' or 'invalid_geometry'.
 const UPSERT_SQL = {
@@ -42,12 +45,18 @@ const UPSERT_SQL = {
     ), checked AS (
       SELECT *, ${INPUT_GEOMETRY} AS g FROM input
     ), upserted AS (
-      INSERT INTO trees (source, source_id, species, height_m, crown_diameter_m, geom, import_run_id)
-      SELECT :source, source_id, species, height_m, crown_diameter_m, g, :runId
+      INSERT INTO trees
+        (source, source_id, species, height_m, crown_diameter_m, crown_estimated, geom, import_run_id)
+      SELECT :source, source_id, species, height_m,
+        CASE WHEN crown_diameter_m IS NULL AND height_m > 0
+          THEN round((height_m * ${ESTIMATED_CROWN_PER_HEIGHT})::numeric, 1)
+          ELSE crown_diameter_m END,
+        COALESCE(crown_diameter_m IS NULL AND height_m > 0, false), g, :runId
       FROM checked WHERE ST_IsValid(g)
       ON CONFLICT (source, source_id) DO UPDATE SET
         species = EXCLUDED.species, height_m = EXCLUDED.height_m,
-        crown_diameter_m = EXCLUDED.crown_diameter_m, geom = EXCLUDED.geom,
+        crown_diameter_m = EXCLUDED.crown_diameter_m, crown_estimated = EXCLUDED.crown_estimated,
+        geom = EXCLUDED.geom,
         import_run_id = EXCLUDED.import_run_id
       RETURNING 1
     )

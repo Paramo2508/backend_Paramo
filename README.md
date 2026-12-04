@@ -233,7 +233,8 @@ Respuesta `200 OK` (recortada; geometrías en GeoJSON, EPSG:4326):
 - `distanceM`: metros desde el elemento al tramo (los edificios, desde su polígono). `isNearest`:
   este es el tramo más cercano del elemento; si es `false`, se asoció por radio.
 - `associationRadiusM`: radio con el que se asoció el edificio, `max(30, 1,5 × heightM)`.
-- `crownDiameterM`, `heightM` y `species` son `null` cuando la fuente no los tiene; no se estiman.
+- `heightM` y `species` son `null` cuando la fuente no los tiene. `crownDiameterM` se estima como la
+  mitad de la altura cuando falta (ADR-044) y solo es `null` en árboles sin altura.
 - `summary.trees` y `summary.buildings` cuentan todos los elementos devueltos; `nearestTrees` y
   `nearestBuildings`, solo los que tienen `isNearest`. Solo aparecen los tipos pedidos.
 - `associationStale`: `true` si la última asociación de algún tipo pedido está desactualizada tras
@@ -406,8 +407,8 @@ ruta en EPSG:25830. La asociación ruta-tramo también busca por cada trozo rect
 el mismo límite de tiempo. Una ruta de 3,7 km pasó de ~30 s a ~3 s en local (ADR-016).
 
 Los edificios usan `height_m` y conservan `height_source` y `height_suspicious` en cada asociación.
-Un árbol solo participa si tiene `height_m` y `crown_diameter_m` positivos; nunca se rellenan esos
-campos. `dataQuality` devuelve los totales utilizables y los omitidos por altura, copa o geometría.
+Un árbol solo participa si tiene `height_m` y `crown_diameter_m` positivos. La copa que falta se
+estima como la mitad de la altura (`crown_estimated`, ADR-044); la altura no se rellena. `dataQuality` devuelve los totales utilizables y los omitidos por altura, copa o geometría.
 La respuesta conserva tanto `segmentId`/`segmentSourceId` como `elementId`/`sourceId`.
 
 ## Desarrollo
